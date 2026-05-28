@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>The Meteorite Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --space: #050a18;
+    --deep: #0a1628;
+    --panel: #0d1f3c;
+    --accent: #00d4ff;
+    --gold: #f5a623;
+    --red: #ff4757;
+    --green: #2ed573;
+    --text: #e8f4fd;
+    --muted: #7fa8c9;
+    --border: rgba(0,212,255,0.2);
+    --glow: 0 0 20px rgba(0,212,255,0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--space);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Starfield */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, #fff 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.8) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 15%, #fff 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 40%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 80%, #fff 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 70%, rgba(255,255,255,0.7) 0%, transparent 100%),
+      radial-gradient(1px 1px at 20% 90%, #fff 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 55%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(2px 2px at 45% 35%, rgba(0,212,255,0.4) 0%, transparent 100%),
+      radial-gradient(2px 2px at 15% 50%, rgba(245,166,35,0.3) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 800px; margin: 0 auto; padding: 16px; position: relative; z-index: 1; }
+
+  /* SCREENS */
+  .screen { display: none; animation: fadeIn 0.4s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform:none; } }
+
+  /* HEADER */
+  .game-header {
+    text-align: center;
+    padding: 30px 16px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .game-header .pretitle {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .game-header h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(22px, 6vw, 38px);
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--accent), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+    text-shadow: none;
+    margin-bottom: 6px;
+  }
+  .game-header .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+  .meteorite-icon {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 10px;
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1) rotate(-5deg)} 50%{transform:scale(1.08) rotate(5deg)} }
+
+  /* CARDS */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--glow);
+  }
+  .card h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  .card p { font-size: 14px; line-height: 1.7; color: var(--text); margin-bottom: 10px; }
+  .card p:last-child { margin-bottom: 0; }
+
+  /* BUTTONS */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    margin-bottom: 10px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #0099cc);
+    color: var(--space);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,212,255,0.4); }
+  .btn-secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  .btn-secondary:hover { background: rgba(0,212,255,0.1); }
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold), #d4890a);
+    color: var(--space);
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, var(--red), #c0392b);
+    color: #fff;
+  }
+  .btn-sm {
+    display: inline-block;
+    width: auto;
+    padding: 8px 16px;
+    font-size: 11px;
+    margin: 4px;
+  }
+
+  /* ROLE CARDS */
+  .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .role-card {
+    background: var(--deep);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-align: center;
+  }
+  .role-card:hover, .role-card.selected {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.05);
+    transform: translateY(-2px);
+    box-shadow: var(--glow);
+  }
+  .role-card .role-icon { font-size: 30px; margin-bottom: 6px; display: block; }
+  .role-card .role-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    line-height: 1.3;
+  }
+
+  /* ROLE DETAIL */
+  .role-detail-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .role-big-icon { font-size: 56px; }
+  .role-detail-header h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: 15px;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    line-height: 1.4;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    margin: 3px 3px 3px 0;
+    letter-spacing: 0.5px;
+  }
+  .tag-blue { background: rgba(0,212,255,0.15); color: var(--accent); border: 1px solid rgba(0,212,255,0.3); }
+  .tag-gold { background: rgba(245,166,35,0.15); color: var(--gold); border: 1px solid rgba(245,166,35,0.3); }
+  .tag-red  { background: rgba(255,71,87,0.15); color: var(--red); border: 1px solid rgba(255,71,87,0.3); }
+  .tag-green{ background: rgba(46,213,115,0.15); color: var(--green); border: 1px solid rgba(46,213,115,0.3); }
+
+  .objective-box {
+    background: rgba(245,166,35,0.08);
+    border: 1px solid rgba(245,166,35,0.25);
+    border-radius: 8px;
+    padding: 14px;
+    margin: 14px 0;
+  }
+  .objective-box .obj-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .objective-box p { font-size: 13px; color: var(--text); line-height: 1.6; }
+
+  .batna-box {
+    background: rgba(0,212,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .batna-box .batna-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .batna-box p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  ul.role-points { padding-left: 0; list-style: none; }
+  ul.role-points li {
+    font-size: 13px;
+    line-height: 1.6;
+    padding: 6px 0 6px 20px;
+    position: relative;
+    color: var(--text);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  ul.role-points li::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+  }
+  ul.role-points li:last-child { border-bottom: none; }
+
+  /* NEGOTIATION SCREEN */
+  .phase-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .phase-step {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    transition: background 0.4s;
+  }
+  .phase-step.done { background: var(--accent); border-color: var(--accent); }
+  .phase-step.active { background: var(--gold); border-color: var(--gold); animation: blink 1.2s ease infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  .phase-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .negotiation-card {
+    background: var(--deep);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .negotiation-card h3 {
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .fuel-bar-wrapper { margin: 12px 0; }
+  .fuel-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .fuel-bar {
+    height: 8px;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .fuel-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+
+  .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .score-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+  .score-item .s-icon { font-size: 22px; margin-bottom: 4px; }
+  .score-item .s-name { font-size: 10px; color: var(--muted); margin-bottom: 4px; letter-spacing: 0.5px; }
+  .score-item .s-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* TIMER */
+  .timer-ring {
+    display: flex;
+    justify-content: center;
+    margin: 16px 0;
+  }
+  .timer-circle {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent) var(--pct, 100%), var(--deep) 0%);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .timer-circle::before {
+    content: '';
+    width: 66px; height: 66px;
+    border-radius: 50%;
+    background: var(--panel);
+    position: absolute;
+  }
+  .timer-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* STRATEGY TIPS */
+  .tip-badge {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    background: rgba(46,213,115,0.05);
+    border: 1px solid rgba(46,213,115,0.2);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  .tip-badge .tip-icon { font-size: 20px; flex-shrink: 0; }
+  .tip-badge p { font-size: 12px; color: var(--text); line-height: 1.5; }
+
+  /* RESULTS */
+  .result-hero {
+    text-align: center;
+    padding: 24px 0;
+  }
+  .result-hero .result-icon { font-size: 64px; display: block; margin-bottom: 12px; }
+  .result-hero h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: 20px;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .result-hero p { font-size: 14px; color: var(--muted); }
+
+  /* FOOTER */
+  .game-footer {
+    text-align: center;
+    padding: 24px 16px;
+    border-top: 1px solid var(--border);
+    margin-top: 32px;
+  }
+  .game-footer p { font-size: 11px; color: var(--muted); line-height: 1.8; }
+  .game-footer strong { color: var(--accent); }
+
+  /* SCROLLABLE CONTENT */
+  .scroll-content { max-height: 55vh; overflow-y: auto; padding-right: 4px; }
+  .scroll-content::-webkit-scrollbar { width: 4px; }
+  .scroll-content::-webkit-scrollbar-track { background: var(--deep); }
+  .scroll-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* NAV */
+  .nav-back {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    margin-bottom: 16px;
+    font-family: 'Orbitron', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    width: fit-content;
+  }
+  .nav-back:hover { color: var(--accent); }
+
+  /* SEPARATOR */
+  .sep { height: 1px; background: var(--border); margin: 16px 0; }
+
+  /* BADGE ROW */
+  .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+
+  /* ABOUT SECTION */
+  .about-section { margin-bottom: 16px; }
+  .about-section h3 {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .concept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .concept-item {
+    background: var(--deep);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .concept-item .c-icon { font-size: 24px; display: block; margin-bottom: 4px; }
+  .concept-item strong { display: block; color: var(--accent); font-size: 11px; font-family: 'Orbitron',monospace; letter-spacing: 1px; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ HOME ═══ -->
+<div id="screen-home" class="screen active">
+  <div class="container">
+    <div class="game-header">
+      <span class="meteorite-icon">☄️</span>
+      <div class="pretitle">Initiative for Peace · Facciamo la Pace</div>
+      <h1>The Meteorite Game</h1>
+      <div class="subtitle">A Conflict Resolution & Peace Negotiation Experience</div>
+    </div>
+
+    <div class="card">
+      <h2>🌍 The Scenario</h2>
+      <p>A meteorite has crashed to Earth on a local territory. It contains an extraordinary, previously unknown fuel — a thousand times more powerful than oil, but highly polluting.</p>
+      <p>Several parties witnessed the impact and now compete to control this resource. You must negotiate, collaborate, and find a peaceful solution.</p>
+      <div class="badge-row">
+        <span class="tag tag-blue">6 Roles</span>
+        <span class="tag tag-gold">Negotiation</span>
+        <span class="tag tag-green">Conflict Resolution</span>
+        <span class="tag tag-red">High Stakes</span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="showScreen('screen-roles')">⚡ Choose Your Role</button>
+    <button class="btn btn-secondary" onclick="showScreen('screen-how')">📖 How to Play</button>
+    <button class="btn btn-secondary" onclick="showScreen('screen-about')">ℹ️ About This Game</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ HOW TO PLAY ═══ -->
+<div id="screen-how" class="screen">
+  <div class="container">
+    <div class="nav-back" onclick="showScreen('screen-home')">← Back</div>
+
+    <div class="card">
+      <h2>🎮 How Negotiation Works</h2>
+      <div class="scroll-content">
+        <p>This game focuses on multi-party negotiation over a contested resource. It has been tested with over <strong>300 students</strong> in different sessions.</p>
+
+        <div class="sep"></div>
+        <div class="about-section">
+          <h3>Core Concepts</h3>
+          <div class="concept-grid">
+            <div class="concept-item"><span class="c-icon">🤝</span><strong>CCC</strong>Collaboration, Competition, Compromise</div>
+            <div class="concept-item"><span class="c-icon">💡</span><strong>BATNA</strong>Best Alternative to Negotiated Agreement</div>
+            <div class="concept-item"><span class="c-icon">🎭</span><strong>Good/Bad Cop</strong>Strategic negotiation tactics</div>
+            <div class="concept-item"><span class="c-icon">⚖️</span><strong>Ethics</strong>Fairness & moral choices</div>
+          </div>
+        </div>
+
+        <div class="sep"></div>
+        <div class="about-section">
+          <h3>BATNA Explained</h3>
+          <p style="font-size:13px;color:var(--text);line-height:1.7">Your <strong style="color:var(--accent)">BATNA</strong> (Best Alternative to a Negotiated Agreement) is the minimum acceptable outcome. If you cannot secure at least your BATNA, it is better to walk away than to accept an unfavourable deal. Know it. Protect it.</p>
+        </div>
+
+        <div class="sep"></div>
+        <div class="about-section">
+          <h3>Negotiation Strategies</h3>
+          <div class="tip-badge"><span class="tip-icon">🤝</span><p><strong>Collaboration</strong> — Work together to find solutions that benefit multiple parties. Build trust and seek win-win outcomes.</p></div>
+          <div class="tip-badge"><span class="tip-icon">⚔️</span><p><strong>Competition</strong> — Assert your position strongly. Use leverage. Beneficial short-term but can damage relationships.</p></div>
+          <div class="tip-badge"><span class="tip-icon">🔄</span><p><strong>Compromise</strong> — Each side gives something up. Not ideal but often necessary to break deadlock.</p></div>
+          <div class="tip-badge"><span class="tip-icon">😠😊</span><p><strong>Good Cop / Bad Cop</strong> — One party plays tough, another plays reasonable. A classic tactic to extract concessions.</p></div>
+        </div>
+
+        <div class="sep"></div>
+        <div class="about-section">
+          <h3>Do's & Don'ts of Fair Fighting</h3>
+          <div class="tip-badge"><span class="tip-icon">✅</span><p><strong>DO:</strong> Say how you feel using "I" statements. Listen quietly. Focus on right now. Make eye contact.</p></div>
+          <div class="tip-badge"><span class="tip-icon">❌</span><p><strong>DON'T:</strong> Toss out blame. Interrupt. Use absolutes like "always" or "never". Cross your arms.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="showScreen('screen-roles')">⚡ Choose Your Role</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ ROLES ═══ -->
+<div id="screen-roles" class="screen">
+  <div class="container">
+    <div class="nav-back" onclick="showScreen('screen-home')">← Back</div>
+
+    <div class="card">
+      <h2>👥 Choose Your Role</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Select the character you will play in the negotiation. Each has unique goals, constraints, and a BATNA.</p>
+      <div class="role-grid">
+        <div class="role-card" onclick="showRole('scientist')">
+          <span class="role-icon">🔭</span>
+          <div class="role-name">Space Agency Chairman</div>
+        </div>
+        <div class="role-card" onclick="showRole('general')">
+          <span class="role-icon">🎖️</span>
+          <div class="role-name">Army General</div>
+        </div>
+        <div class="role-card" onclick="showRole('locals')">
+          <span class="role-icon">🏘️</span>
+          <div class="role-name">Locals Representative</div>
+        </div>
+        <div class="role-card" onclick="showRole('environmentalist')">
+          <span class="role-icon">🌿</span>
+          <div class="role-name">Environmentalist</div>
+        </div>
+        <div class="role-card" onclick="showRole('farmers')">
+          <span class="role-icon">🌾</span>
+          <div class="role-name">Farmers Representative</div>
+        </div>
+        <div class="role-card" onclick="showRole('airline')">
+          <span class="role-icon">✈️</span>
+          <div class="role-name">Airline Company Owner</div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:0">
+      <div class="role-card" onclick="showRole('mediator')" style="display:flex;align-items:center;gap:12px;text-align:left;padding:14px">
+        <span style="font-size:36px">⚖️</span>
+        <div>
+          <div class="role-name" style="font-size:11px">The Mayor — Mediator</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">Facilitates the negotiation. No personal agenda — only peace.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ ROLE DETAIL ═══ -->
+<div id="screen-role-detail" class="screen">
+  <div class="container">
+    <div class="nav-back" onclick="showScreen('screen-roles')">← All Roles</div>
+    <div id="role-detail-content"></div>
+    <button class="btn btn-gold" onclick="startNegotiation()">🚀 Enter Negotiation Table</button>
+    <button class="btn btn-secondary" onclick="showScreen('screen-roles')">Choose Different Role</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ NEGOTIATION ═══ -->
+<div id="screen-negotiation" class="screen">
+  <div class="container">
+    <div id="negotiation-content"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ ABOUT ═══ -->
+<div id="screen-about" class="screen">
+  <div class="container">
+    <div class="nav-back" onclick="showScreen('screen-home')">← Back</div>
+    <div class="card">
+      <h2>ℹ️ About This Game</h2>
+      <div class="scroll-content">
+        <div class="about-section">
+          <h3>Why Peace Mediation?</h3>
+          <p style="font-size:13px;color:var(--text);line-height:1.7">Peace mediation is an essential part of diplomacy — solving disputes peacefully and fairly to prevent them from escalating into violent conflict. The world faces many serious crises, and peace mediation is needed now more than ever.</p>
+          <p style="font-size:13px;color:var(--text);line-height:1.7;margin-top:10px">Conflicts are best resolved out of the spotlight, through informal and unofficial meetings. This is slow, painstaking work — but absolutely essential to creating lasting peace.</p>
+        </div>
+        <div class="sep"></div>
+        <div class="about-section">
+          <h3>About Role-Playing</h3>
+          <p style="font-size:13px;color:var(--text);line-height:1.7">Role-playing games (RPGs) are powerful tools for simulating real situations. When you role-play, you naturally step into someone else's shoes — enhancing social development, encouraging friendship through cooperation, listening, and turn-taking.</p>
+        </div>
+        <div class="sep"></div>
+        <div class="about-section">
+          <h3>Credits</h3>
+          <div class="negotiation-card" style="margin-bottom:8px">
+            <p style="font-size:13px;color:var(--muted)">🌱 <strong style="color:var(--text)">Promoted by</strong><br><span style="color:var(--accent)">Hope For Associazione</span></p>
+          </div>
+          <div class="negotiation-card" style="margin-bottom:8px">
+            <p style="font-size:13px;color:var(--muted)">✍️ <strong style="color:var(--text)">Written by</strong><br><span style="color:var(--accent)">Students of UWC Adriatic</span></p>
+          </div>
+          <div class="negotiation-card" style="margin-bottom:8px">
+            <p style="font-size:13px;color:var(--muted)">💻 <strong style="color:var(--text)">Developed by</strong><br><span style="color:var(--accent)">T&I</span></p>
+          </div>
+          <div class="negotiation-card" style="margin-bottom:8px">
+            <p style="font-size:13px;color:var(--muted)">🎯 <strong style="color:var(--text)">Part of</strong><br><span style="color:var(--accent)">Initiative for Peace 2019 — "Facciamo la Pace"</span></p>
+          </div>
+          <div class="negotiation-card">
+            <p style="font-size:13px;color:var(--muted)">👥 <strong style="color:var(--text)">Tested with</strong><br><span style="color:var(--accent)">Over 300 students</span> in multiple game sessions</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="showScreen('screen-home')">🏠 Back to Home</button>
+  </div>
+</div>
+
+<!-- FOOTER (shared) -->
+<div class="game-footer">
+  <p>
+    <strong>The Meteorite Game</strong> · Promoted by <strong>Hope For Associazione</strong><br>
+    Written by students of <strong>UWC Adriatic</strong> · Developed by <strong>T&I</strong><br>
+    Initiative for Peace 2019 · "Facciamo la Pace"
+  </p>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────────────────────────
+const roles = {
+  scientist: {
+    icon: '🔭',
+    name: 'Chairman of the Space Agency & Scientific Research Center',
+    tags: [
+      { label: 'Science', cls: 'tag-blue' },
+      { label: 'Collaboration', cls: 'tag-green' },
+      { label: 'Progress', cls: 'tag-blue' }
+    ],
+    points: [
+      'Wants to exploit the fuel for cutting-edge scientific research',
+      'Believes research is more important — and more effective — than war; with progress, war becomes unnecessary',
+      'Accepts some pollution as a trade-off for an overall greater good',
+      'Committed to helping the local community',
+      'Open to cooperating with the military or the airline company'
+    ],
+    objective: 'Secure access to the fuel for scientific research. Prove that knowledge advances humanity further than weapons ever could.',
+    batna: '50% of the total fuel supply'
+  },
+  general: {
+    icon: '🎖️',
+    name: 'General of the Army',
+    tags: [
+      { label: 'State Power', cls: 'tag-red' },
+      { label: 'Security', cls: 'tag-red' },
+      { label: 'Competition', cls: 'tag-gold' }
+    ],
+    points: [
+      'The army represents the state — so the fuel rightfully belongs to the army, who will decide how to use it',
+      'The army can develop a powerful new weapon with this fuel — other states fear this, making military use deeply controversial',
+      'Needs the fuel to defend the country and expand national power and global influence'
+    ],
+    objective: 'Secure all the fuel for state and military control. Use financial compensation as leverage to win over the locals.',
+    batna: 'All of the fuel. Prepared to pay the locals full compensation for meteorite damage + 10% of the total fuel value.'
+  },
+  locals: {
+    icon: '🏘️',
+    name: 'Representative of the Central Association of the Locals',
+    tags: [
+      { label: 'Control', cls: 'tag-gold' },
+      { label: 'Reconstruction', cls: 'tag-green' },
+      { label: 'Environment', cls: 'tag-blue' }
+    ],
+    points: [
+      'The locals currently have physical control over the fuel',
+      'Their homes and infrastructure were destroyed by the meteorite impact',
+      'Damage repair costs amount to approximately 40% of the fuel\'s value',
+      'Want to sell part of the fuel to cover damages and earn profit — but keep 50% in reserve for future needs',
+      'Receiving many attractive offers, but must also weigh environmental responsibility'
+    ],
+    objective: 'Repair the damage, maximise financial gain, and keep a significant reserve. Minimise environmental harm — though it is not the top priority.',
+    batna: '45% of the total fuel amount'
+  },
+  environmentalist: {
+    icon: '🌿',
+    name: 'The Environmentalist',
+    tags: [
+      { label: 'Environment', cls: 'tag-green' },
+      { label: 'Local Influence', cls: 'tag-blue' },
+      { label: 'Long-term', cls: 'tag-green' }
+    ],
+    points: [
+      'Also a local — has real influence on the local community',
+      'Wants the fuel sold only to whoever will cause the least environmental harm',
+      'Must persuade locals not to simply sell to the highest bidder, but to choose what is best for the environment',
+      'Strongly opposes uncontrolled fuel use: threats include wildlife, vegetation, farming, global warming, industrial expansion, and future generations'
+    ],
+    objective: 'Limit fuel consumption to an absolute minimum. Ensure environmental protection funds are built into any agreement.',
+    batna: 'Use at most 0.7% of the fuel per year, shared between farmers, the airline, the space agency, and the local army. 70% of payments go to locals for rebuilding; 30% to the environmentalist for ecological restoration. Rationale: using all the fuel immediately would cause catastrophe. At 0.7%/year, nature can gradually adapt.'
+  },
+  farmers: {
+    icon: '🌾',
+    name: 'Representative of the Farmers',
+    tags: [
+      { label: 'Local', cls: 'tag-gold' },
+      { label: 'Food Supply', cls: 'tag-green' },
+      { label: 'Reconstruction', cls: 'tag-blue' }
+    ],
+    points: [
+      'The farmers are local people, acting in solidarity with the broader local community',
+      'The fuel can be used as a powerful fertiliser — vital for cultivating food for displaced locals',
+      'The meteorite destroyed homes, so food production is critical for survival; earnings from food sales will fund rebuilding',
+      'This is a matter of utmost importance — survival and livelihoods are at stake'
+    ],
+    objective: 'Secure at least 10% of the fuel to use as fertiliser — enabling food production, community recovery, and house reconstruction.',
+    batna: 'At least 10% of the fuel to build a new way of life for the farming community'
+  },
+  airline: {
+    icon: '✈️',
+    name: 'Owner of an Airline Company',
+    tags: [
+      { label: 'Transport', cls: 'tag-blue' },
+      { label: 'Public Benefit', cls: 'tag-gold' },
+      { label: 'Efficiency', cls: 'tag-blue' }
+    ],
+    points: [
+      'Needs the fuel for aviation — a far more powerful energy source than existing fuels',
+      'Although it pollutes, the greater power means less total fuel is needed, so net pollution does not increase',
+      'As a public airline, all citizens benefit from faster and cheaper transport',
+      'Faster transport benefits the whole economy — including farmers who need to ship goods',
+      'Critical for importing and exporting raw materials and products'
+    ],
+    objective: 'Secure at least 20% of the fuel supply. Argue that efficient public transport is a public good that benefits everyone at the table.',
+    batna: 'Not less than 20% of all the fuel'
+  },
+  mediator: {
+    icon: '⚖️',
+    name: 'Political Representative — The Mayor — The Mediator',
+    tags: [
+      { label: 'Mediator', cls: 'tag-gold' },
+      { label: 'Neutral', cls: 'tag-blue' },
+      { label: 'Peace', cls: 'tag-green' }
+    ],
+    points: [
+      'Wants all parties to reach a fair and lasting compromise',
+      'Must avoid open conflict between participants at all costs',
+      'Has no personal stake in the fuel — only in the peace process',
+      'Uses active listening, reframing, and shuttle diplomacy to break deadlock',
+      'Reminds all parties: a bad deal they all accept is better than a perfect deal nobody signs'
+    ],
+    objective: 'Facilitate a peaceful, inclusive, and durable agreement. Ensure all voices are heard. Guide the table away from confrontation toward collaboration.',
+    batna: 'Any agreement that prevents violent conflict — even an imperfect compromise — is a success.'
+  }
+};
+
+const phases = [
+  {
+    title: 'OPENING STATEMENTS',
+    duration: 300,
+    instruction: 'Each party introduces themselves and their position. No interruptions allowed. Listen carefully to understand everyone\'s interests and constraints.',
+    tip: '🎯 Listen for what each party REALLY needs — not just what they say they want. Interests often differ from stated positions.'
+  },
+  {
+    title: 'INFORMATION EXCHANGE',
+    duration: 420,
+    instruction: 'Parties share relevant facts, data, and constraints. Ask clarifying questions. Build a shared picture of the problem before proposing solutions.',
+    tip: '🔍 Ask "why?" and "what would help you most?" Discovering underlying interests opens space for creative solutions.'
+  },
+  {
+    title: 'PROPOSAL ROUND',
+    duration: 360,
+    instruction: 'Each party puts forward their initial proposal. Be ambitious but realistic. Note areas of overlap — these are the seeds of a deal.',
+    tip: '💡 Look for trades: something cheap for you may be valuable to another party. This is where creative compromise is born.'
+  },
+  {
+    title: 'NEGOTIATION',
+    duration: 600,
+    instruction: 'The core bargaining phase. Make counter-offers, form coalitions, use your BATNA strategically. Remember: the goal is a deal that all can live with.',
+    tip: '🤝 Coalitions are powerful. The Locals + Environmentalist + Farmers can outvote the Army if they align. But they need each other.'
+  },
+  {
+    title: 'FINAL AGREEMENT',
+    duration: 300,
+    instruction: 'Summarise the terms agreed. Every party must explicitly accept or reject. A mediator can help bridge last-minute gaps.',
+    tip: '✍️ Make it concrete: who gets what percentage? What environmental safeguards? What compensation? Vague agreements collapse.'
+  }
+];
+
+let currentRole = null;
+let currentPhase = 0;
+let timerInterval = null;
+let timeLeft = 0;
+
+// ─────────────────────────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function showRole(roleKey) {
+  currentRole = roleKey;
+  const r = roles[roleKey];
+  const content = document.getElementById('role-detail-content');
+  content.innerHTML = `
+    <div class="card">
+      <div class="role-detail-header">
+        <span class="role-big-icon">${r.icon}</span>
+        <div>
+          <h2>${r.name}</h2>
+          <div class="badge-row" style="margin-top:8px">${r.tags.map(t => `<span class="tag ${t.cls}">${t.label}</span>`).join('')}</div>
+        </div>
+      </div>
+      <div class="scroll-content">
+        <h2 style="margin-bottom:12px">Your Position</h2>
+        <ul class="role-points">
+          ${r.points.map(p => `<li>${p}</li>`).join('')}
+        </ul>
+        <div class="objective-box">
+          <div class="obj-label">🎯 Your Objective</div>
+          <p>${r.objective}</p>
+        </div>
+        <div class="batna-box">
+          <div class="batna-label">⚡ BATNA (Walk-Away Point)</div>
+          <p>${r.batna}</p>
+        </div>
+      </div>
+    </div>
+  `;
+  showScreen('screen-role-detail');
+}
+
+// ─────────────────────────────────────────────────────────────────
+// NEGOTIATION
+// ─────────────────────────────────────────────────────────────────
+function startNegotiation() {
+  currentPhase = 0;
+  renderNegotiation();
+  showScreen('screen-negotiation');
+}
+
+function renderNegotiation() {
+  const r = roles[currentRole];
+  const p = phases[currentPhase];
+  const content = document.getElementById('negotiation-content');
+  const phaseDots = phases.map((ph, i) => {
+    let cls = i < currentPhase ? 'done' : i === currentPhase ? 'active' : '';
+    return `<div class="phase-step ${cls}"></div>`;
+  }).join('');
+
+  content.innerHTML = `
+    <div class="nav-back" onclick="confirmLeave()">← Leave Table</div>
+
+    <div class="phase-bar">${phaseDots}</div>
+
+    <div class="card">
+      <div class="phase-label">Phase ${currentPhase + 1} of ${phases.length}</div>
+      <h2 style="font-size:16px;margin-bottom:8px">${p.title}</h2>
+      <p style="font-size:13px;color:var(--text);line-height:1.7">${p.instruction}</p>
+    </div>
+
+    <div class="negotiation-card">
+      <h3>⏱ Round Timer</h3>
+      <div class="timer-ring">
+        <div class="timer-circle" id="timer-circle" style="--pct: 100%">
+          <span class="timer-val" id="timer-val">${formatTime(p.duration)}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center">
+        <button class="btn btn-primary btn-sm" onclick="startTimer()">▶ Start</button>
+        <button class="btn btn-secondary btn-sm" onclick="pauseTimer()">⏸ Pause</button>
+        <button class="btn btn-secondary btn-sm" onclick="resetTimer()">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="negotiation-card">
+      <h3>🃏 Your Role Reminder</h3>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <span style="font-size:32px">${r.icon}</span>
+        <div>
+          <div style="font-size:12px;font-family:'Orbitron',monospace;color:var(--gold)">${r.name}</div>
+        </div>
+      </div>
+      <div class="batna-box">
+        <div class="batna-label">⚡ Your BATNA</div>
+        <p>${r.batna}</p>
+      </div>
+    </div>
+
+    <div class="negotiation-card">
+      <h3>💡 Strategy Tip</h3>
+      <div class="tip-badge"><span class="tip-icon">💡</span><p>${p.tip}</p></div>
+    </div>
+
+    <div class="score-grid" style="margin-bottom:16px">
+      <div class="score-item">
+        <div class="s-icon">📋</div>
+        <div class="s-name">Phase</div>
+        <div class="s-val">${currentPhase + 1}/${phases.length}</div>
+      </div>
+      <div class="score-item">
+        <div class="s-icon">👥</div>
+        <div class="s-name">Parties</div>
+        <div class="s-val">7</div>
+      </div>
+    </div>
+
+    ${currentPhase < phases.length - 1
+      ? `<button class="btn btn-primary" onclick="nextPhase()">Next Phase →</button>`
+      : `<button class="btn btn-gold" onclick="showResults()">🏆 Complete Negotiation</button>`
+    }
+  `;
+
+  timeLeft = p.duration;
+  clearInterval(timerInterval);
+}
+
+function formatTime(s) {
+  return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  const total = phases[currentPhase].duration;
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    if (timeLeft <= 0) { clearInterval(timerInterval); timeLeft = 0; }
+    const el = document.getElementById('timer-val');
+    const circle = document.getElementById('timer-circle');
+    if (el) el.textContent = formatTime(timeLeft);
+    const pct = (timeLeft / total) * 100;
+    const color = pct > 50 ? 'var(--accent)' : pct > 20 ? 'var(--gold)' : 'var(--red)';
+    if (circle) circle.style.setProperty('--pct', pct + '%');
+    if (circle) circle.style.background = `conic-gradient(${color} ${pct}%, var(--deep) 0%)`;
+  }, 1000);
+}
+
+function pauseTimer() { clearInterval(timerInterval); }
+function resetTimer() {
+  clearInterval(timerInterval);
+  timeLeft = phases[currentPhase].duration;
+  const el = document.getElementById('timer-val');
+  const circle = document.getElementById('timer-circle');
+  if (el) el.textContent = formatTime(timeLeft);
+  if (circle) { circle.style.setProperty('--pct','100%'); circle.style.background = ''; }
+}
+
+function nextPhase() {
+  clearInterval(timerInterval);
+  if (currentPhase < phases.length - 1) {
+    currentPhase++;
+    renderNegotiation();
+    showScreen('screen-negotiation');
+  }
+}
+
+function confirmLeave() {
+  clearInterval(timerInterval);
+  showScreen('screen-home');
+}
+
+function showResults() {
+  clearInterval(timerInterval);
+  const r = roles[currentRole];
+  const content = document.getElementById('negotiation-content');
+  content.innerHTML = `
+    <div class="card">
+      <div class="result-hero">
+        <span class="result-icon">🏆</span>
+        <h2>Negotiation Complete</h2>
+        <p>You played as <strong style="color:var(--gold)">${r.name}</strong></p>
+      </div>
+      <div class="sep"></div>
+      <div class="about-section">
+        <h3>Reflect on What Happened</h3>
+        <div class="tip-badge"><span class="tip-icon">🤔</span><p>Did you achieve your BATNA? Did you get more — or less?</p></div>
+        <div class="tip-badge"><span class="tip-icon">🤝</span><p>Which alliances formed? Which broke down? Why?</p></div>
+        <div class="tip-badge"><span class="tip-icon">🌍</span><p>Was the final agreement fair to everyone? Who was left out?</p></div>
+        <div class="tip-badge"><span class="tip-icon">💡</span><p>What would you do differently if you played again?</p></div>
+      </div>
+      <div class="batna-box" style="margin-top:16px">
+        <div class="batna-label">⚡ Your BATNA was</div>
+        <p>${r.batna}</p>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="showScreen('screen-roles')">🔄 Play Again — Different Role</button>
+    <button class="btn btn-secondary" onclick="showScreen('screen-home')">🏠 Home</button>
+  `;
+  showScreen('screen-negotiation');
+}
+</script>
+</body>
+</html>
